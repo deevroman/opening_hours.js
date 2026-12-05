@@ -43,8 +43,7 @@ permission notice:
 > rejects dot-separated times, superscript and subscript digits in times, empty
 > rules, and trailing commas.
 >
-> `npm run build` creates `opening_hours.lite.min.js` in the repository root.
-> Distribute `opening_hours.lite.LICENSE.txt` alongside it.
+> `npm run build` creates `opening_hours.lite.min.js` and `opening_hours.lite.LICENSE.txt` in the repository root.
 
 [![GitHub CI]](https://github.com/opening-hours/opening_hours.js/actions?query=workflow%3A%22Continuous+Integration%22)
 [![license NPM](https://img.shields.io/npm/l/opening_hours.svg)][ohlib.github]

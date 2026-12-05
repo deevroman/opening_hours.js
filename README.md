@@ -33,6 +33,19 @@ permission notice:
 
 # opening_hours
 
+> [!WARNING]
+> This repository includes a lite build for better-osm-org, intended only for
+> stricter validation of `opening_hours` values. It retains only English
+> messages and the code needed for validation; it cannot calculate opening
+> hours. Some parser tolerances remain, so validation is not fully strict.
+> Use `new opening_hours(value, null, { tag_key: key })`; other locations are
+> not supported. The constructor exposes no public methods. The lite build
+> rejects dot-separated times, superscript and subscript digits in times, empty
+> rules, and trailing commas.
+>
+> `npm run build` creates `opening_hours.lite.min.js` in the repository root.
+> Distribute `opening_hours.lite.LICENSE.txt` alongside it.
+
 [![GitHub CI]](https://github.com/opening-hours/opening_hours.js/actions?query=workflow%3A%22Continuous+Integration%22)
 [![license NPM](https://img.shields.io/npm/l/opening_hours.svg)][ohlib.github]
 [![required Node.js version](https://img.shields.io/node/v/opening_hours.svg)][ohlib.github]
@@ -151,18 +164,6 @@ If you are a web developer and want to use this library you can do so by includi
 <https://openingh.openstreetmap.de/build/opening_hours+deps.min.js>
 
 To get started checkout the [simple_index.html](/examples/simple_index.html) file.
-
-The build also produces `opening_hours.lite.min.js` in the repository root, a smaller
-browser bundle for checking syntax with `new opening_hours(value, null,
-{ tag_key: key })`. It contains placeholder holiday data for the default
-location only. Do not use it to calculate opening hours or holiday dates, or
-to validate values with a different location. Use the full bundle for those
-purposes. The lite bundle omits the cross-locale weekday and month name tables
-and word-correction data, as well as solar time calculations. Its messages are
-available only in English. Other parser tolerances remain, so this is not strict
-syntax validation.
-The lite constructor has no public methods. Distribute the accompanying
-`opening_hours.lite.LICENSE.txt` notice alongside the lite bundle.
 
 ### NodeJS developer
 

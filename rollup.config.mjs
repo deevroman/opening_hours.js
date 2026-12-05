@@ -107,6 +107,14 @@ const configLite = {
                     && node.expression.left.object.type === 'ThisExpression');
                 if (methods.length === 0) this.error('Cannot find constructor methods to remove.');
                 for (const method of methods) edited.remove(method.start, method.end);
+                const tokenDeclaration = constructor.body.body.find(node =>
+                    node.type === 'VariableDeclaration' && node.declarations.some(declaration =>
+                        declaration.id.type === 'Identifier' && declaration.id.name === 'tokens'
+                        && declaration.init?.type === 'CallExpression'
+                        && declaration.init.callee.type === 'Identifier' && declaration.init.callee.name === 'tokenize'));
+                if (!tokenDeclaration) this.error('Cannot find the tokenizer call in the lite constructor.');
+                edited.prepend('import { validateLiteTokens } from \'./lite-validation.mjs\';\n');
+                edited.appendLeft(tokenDeclaration.end, '\n    validateLiteTokens(tokens, parsing_warnings);');
                 return { code: edited.toString(), map: edited.generateMap({ hires: true }) };
             },
             generateBundle() {

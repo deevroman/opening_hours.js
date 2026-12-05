@@ -63,3 +63,21 @@ test('lite constructor does not expose calculation or formatting methods', () =>
     assert.equal(instance.getState, undefined);
     assert.equal(instance.prettifyValue, undefined);
 });
+
+test('lite rejects nonstandard time notation and empty rules', () => {
+    const invalid = [
+        'Mo-Fr 09.00-18.00', 'Mo-Fr 10⁰⁰-18⁰⁰', 'Mo-Fr 10₀₀-18₀₀',
+        'Mo-Fr 09:00-18:00; ;', 'Mo-Fr 09:00-18:00;',
+        'Mo-Fr 09:00-18:00,', 'Mo-Fr 09:00-18:00,; Sa 10:00-12:00',
+    ];
+    for (const value of invalid) assert.equal(parse(lite, value, 'opening_hours').accepted, false, value);
+
+    const valid = [
+        'Mo-Fr 09:00-18:00; Sa 10:00-12:00',
+        'Mo-Fr 09:00-18:00, Sa 10:00-12:00',
+        'Mo-Fr 09:00-18:00 "note: 10.00; 10⁰⁰,"',
+        'Mo-Fr 09:00-18:00 || "by appointment"',
+    ];
+    for (const value of valid) assert.equal(parse(lite, value, 'opening_hours').accepted, true, value);
+    assert.equal(parse(full, 'Mo-Fr 09.00-18.00', 'opening_hours').accepted, true);
+});

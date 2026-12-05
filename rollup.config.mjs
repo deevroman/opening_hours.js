@@ -121,7 +121,17 @@ const configLite = {
                 const source = readFileSync('src/index.js', 'utf8');
                 const end = source.indexOf('*/');
                 if (!source.startsWith('/*') || end < 0) this.error('Cannot identify the license notice.');
-                this.emitFile({ type: 'asset', fileName: 'opening_hours.lite.LICENSE.txt', source: source.slice(0, end + 2) + '\n' });
+                const notices = new Set();
+                for (const id of this.getModuleIds()) {
+                    if (!id.includes('/src/') || !this.getModuleInfo(id)?.isIncluded) continue;
+                    const moduleSource = readFileSync(id, 'utf8');
+                    for (const notice of moduleSource.match(/SPDX-(?:FileCopyrightText|License-Identifier):[^\r\n]*/g) ?? []) {
+                        notices.add(notice.trim());
+                    }
+                }
+                const contents = source.slice(0, end + 2) + '\n\nIncluded module notices:\n'
+                    + [...notices].sort().join('\n') + '\n';
+                this.emitFile({ type: 'asset', fileName: 'opening_hours.lite.LICENSE.txt', source: contents });
             },
             resolveId(source, importer) {
                 if (importer?.endsWith('/src/index.js') && source === './holidays/generated-openholidays.mjs') {
@@ -164,7 +174,7 @@ const configLite = {
         file: 'opening_hours.lite.min.js',
         format: 'umd',
         banner: '/*! @license Copyright and license notices: opening_hours.lite.LICENSE.txt */',
-        plugins: [terser(terserConfig)],
+        plugins: [terser({ format: { comments: /@license/i } })],
         sourcemap: true,
     },
 };

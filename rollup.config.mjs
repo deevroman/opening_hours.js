@@ -173,7 +173,7 @@ const configLite = {
         name: 'opening_hours',
         file: 'opening_hours.lite.min.js',
         format: 'umd',
-        banner: '/*! @license Copyright and license notices: opening_hours.lite.LICENSE.txt */',
+        banner: '/*! @license Based on opening_hours.js: https://github.com/opening-hours/opening_hours.js | Copyright and license notices: opening_hours.lite.LICENSE.txt */',
         plugins: [terser({ format: { comments: /@license/i } })],
         sourcemap: true,
     },

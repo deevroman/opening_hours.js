@@ -152,6 +152,18 @@ If you are a web developer and want to use this library you can do so by includi
 
 To get started checkout the [simple_index.html](/examples/simple_index.html) file.
 
+The build also produces `opening_hours.lite.min.js` in the repository root, a smaller
+browser bundle for checking syntax with `new opening_hours(value, null,
+{ tag_key: key })`. It contains placeholder holiday data for the default
+location only. Do not use it to calculate opening hours or holiday dates, or
+to validate values with a different location. Use the full bundle for those
+purposes. The lite bundle omits the cross-locale weekday and month name tables
+and word-correction data, as well as solar time calculations. Its messages are
+available only in English. Other parser tolerances remain, so this is not strict
+syntax validation.
+The lite constructor has no public methods. Distribute the accompanying
+`opening_hours.lite.LICENSE.txt` notice alongside the lite bundle.
+
 ### NodeJS developer
 
 Install using npm/yarn.

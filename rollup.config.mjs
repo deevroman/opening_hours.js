@@ -5,6 +5,9 @@ import nodeResolve from '@rollup/plugin-node-resolve';
 import terser from '@rollup/plugin-terser';
 import yaml from '@rollup/plugin-yaml';
 import json from '@rollup/plugin-json';
+import { readFileSync } from 'node:fs';
+import { parse as parseYaml } from 'yaml';
+import MagicString from 'magic-string';
 
 // YAML plugin only for non-holiday files (e.g., word_error_correction.yaml)
 // Holiday data now comes from generated-openholidays.mjs
@@ -80,6 +83,84 @@ const configWithDeps = {
     ]
 };
 
+// The lite build uses placeholder holidays and omits error-correction data.
+const configLite = {
+    input: './src/index.js',
+    plugins: [
+        {
+            name: 'lite-data',
+            transform(code, id) {
+                if (!id.endsWith('/src/index.js')) return;
+                const ast = this.parse(code);
+                const constructor = ast.body.find(node => node.type === 'ExportDefaultDeclaration')?.declaration;
+                if (constructor?.type !== 'FunctionDeclaration' || !code.startsWith('/*')) {
+                    this.error('Cannot identify the lite constructor or license notice.');
+                }
+                const edited = new MagicString(code);
+                const licenseEnd = code.indexOf('*/');
+                if (licenseEnd < 0) this.error('Cannot identify the end of the license notice.');
+                edited.remove(0, licenseEnd + 2);
+                const methods = constructor.body.body.filter(node =>
+                    node.type === 'ExpressionStatement'
+                    && node.expression.type === 'AssignmentExpression'
+                    && node.expression.left.type === 'MemberExpression'
+                    && node.expression.left.object.type === 'ThisExpression');
+                if (methods.length === 0) this.error('Cannot find constructor methods to remove.');
+                for (const method of methods) edited.remove(method.start, method.end);
+                return { code: edited.toString(), map: edited.generateMap({ hires: true }) };
+            },
+            generateBundle() {
+                const source = readFileSync('src/index.js', 'utf8');
+                const end = source.indexOf('*/');
+                if (!source.startsWith('/*') || end < 0) this.error('Cannot identify the license notice.');
+                this.emitFile({ type: 'asset', fileName: 'opening_hours.lite.LICENSE.txt', source: source.slice(0, end + 2) + '\n' });
+            },
+            resolveId(source, importer) {
+                if (importer?.endsWith('/src/index.js') && source === './holidays/generated-openholidays.mjs') {
+                    return this.resolve('./holidays/lite-holidays.mjs', importer, { skipSelf: true });
+                }
+                if (importer?.endsWith('/src/tokenizer.mjs')) {
+                    if (source === './locale-resolver/layers.json') return '\0lite-layers';
+                    if (source === './locales/word_error_correction.yaml') return '\0lite-corrections';
+                }
+                if (importer?.endsWith('/src/variable-times.mjs') && source === 'suncalc') return '\0lite-suncalc';
+                if (importer?.endsWith('/src/locales/i18n.js') && source === './translations.yaml') return '\0lite-translations';
+            },
+            load(id) {
+                if (id === '\0lite-layers') {
+                    const layers = JSON.parse(readFileSync('src/locale-resolver/layers.json', 'utf8'));
+                    layers.universal = { weekday: {}, month: {} };
+                    layers.crossLocale = {};
+                    layers.regionLangs = {};
+                    return `export default ${JSON.stringify(layers)};`;
+                }
+                if (id === '\0lite-corrections') {
+                    return 'export default { literal: {}, regex: {}, ambiguous: {} };';
+                }
+                if (id === '\0lite-suncalc') {
+                    return 'export function getTimes() { throw new Error("Solar time calculation is unavailable in the lite build"); }';
+                }
+                if (id === '\0lite-translations') {
+                    const translations = parseYaml(readFileSync('src/locales/translations.yaml', 'utf8'));
+                    return `export default ${JSON.stringify({ en: translations.en })};`;
+                }
+            },
+        },
+        nodeResolve(),
+        common(),
+        yamlPlugin,
+        json(),
+    ],
+    output: {
+        name: 'opening_hours',
+        file: 'opening_hours.lite.min.js',
+        format: 'umd',
+        banner: '/*! @license Copyright and license notices: opening_hours.lite.LICENSE.txt */',
+        plugins: [terser(terserConfig)],
+        sourcemap: true,
+    },
+};
+
 const configSite = {
     input: './site/js/main.js',
     plugins: [nodeResolve(), common(), yamlPlugin, json()],
@@ -91,4 +172,4 @@ const configSite = {
     },
 };
 
-export default [configWithoutDeps, configWithDeps, configSite];
+export default [configWithoutDeps, configWithDeps, configLite, configSite];
